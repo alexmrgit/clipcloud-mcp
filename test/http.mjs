@@ -28,7 +28,19 @@ function remote(port, env = {}) {
 const MAIN = remote(8794);
 const STRICT = remote(8795, { RATE_BURST: '4', RATE_PER_SECOND: '0.001' });
 const ONE = remote(8792, { MAX_ACTIVE_PER_KEY: '1' });
-await new Promise((r) => setTimeout(r, 700));
+// Wait until the stand-in and every server answer (slow CI machines take a while to start them).
+async function ready(url) {
+	for (let i = 0; i < 150; i++) {
+		try {
+			await fetch(url, { method: 'OPTIONS' });
+			return;
+		} catch {
+			await new Promise((r) => setTimeout(r, 100));
+		}
+	}
+	throw new Error(`${url} did not start`);
+}
+for (const url of [`http://127.0.0.1:${MOCK}/images/x`, MAIN, STRICT, ONE]) await ready(url);
 
 async function connect(url, { key, query } = {}) {
 	const u = new URL(url);
