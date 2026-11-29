@@ -46,7 +46,7 @@ Never start a new generation automatically because polling failed or took long. 
 
 ## Cost
 
-- Prices are in ClipCloud credits: 1 credit = $0.0025. For example lowquality 0.2 credits ($0.0005), HD-HQ 1.9 credits ($0.0048), HQ-4K-h 5.8 credits ($0.0145). Price list: https://clipcloud.cliplabs.top/pricing/
+- Prices are in ClipCloud image credits, shown as 🖼️ on the ClipCloud site, panel and bot (like tokens in text AI APIs): 1 credit = $0.0025. The API fields "cost" and "balance" are in credits, not dollars. For example lowquality 0.2 credits ($0.0005), HD-HQ 1.9 credits ($0.0048), HQ-4K-h 5.8 credits ($0.0145). Price list: https://clipcloud.cliplabs.top/pricing/
 - POST /api/creation with "check_cost": true returns {"success": true, "cost": 1.9} without generating or charging anything.
 - GET /api/users/mybalance returns {"balance": credits, "free_balance": free images left today}.
 - The paid balance is used first. When it is empty, the key's 25 free images a day are used. When both are empty, POST answers 400 (not enough balance): tell the user to top up in the web panel or @clipcloudbot.

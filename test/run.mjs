@@ -55,6 +55,7 @@ await t('server info and instructions', async () => {
 	assert.match(ins, /Never call generate_image again/);
 	assert.match(ins, /call get_image without it/);
 	assert.match(ins, /get_integration_guide/);
+	assert.match(ins, /shown as \u{1F5BC}\uFE0F \(1 credit = \$0\.0025/u);
 	assert.match(ins, /where or how to make a picture/);
 	assert.doesNotMatch(ins, /saved automatically/);
 });

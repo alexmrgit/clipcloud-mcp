@@ -188,7 +188,7 @@ Ask your assistant: **"What is my ClipCloud balance?"** It should answer with yo
 - **It takes a minute or more.** Small styles are usually ready in 1 to 5 minutes. Full HD, 4K and upscaled styles can take 15 minutes or more at busy times. If an image is not ready within about 45 seconds, the assistant gets a generation ID and keeps checking the same generation, so just wait. The server tells the assistant not to start a new one, so you are not charged twice.
 - **Save the files.** Image links expire. Ask the assistant to save images to a folder (in Claude Code, Cursor and VS Code a folder of the open project works), or set `CLIPCLOUD_SAVE_DIR` (see below) so every image is saved automatically. Existing files are never replaced. Images are WebP files.
 - **Previews.** The assistant sees small previews of up to 2 finished images, which uses some chat space. Ask it to skip previews if you make many images.
-- **Cost.** Images are paid from your key's balance in credits (1 credit = $0.0025, [prices by style](https://clipcloud.cliplabs.top/pricing/)). When the paid balance is empty, up to 25 free images a day are used. Ask the assistant for a price before a big batch; every result also shows what it cost.
+- **Cost.** Images are paid from your key's balance in credits, shown as 🖼️ in the ClipCloud panel and bot (1 credit = $0.0025, [prices by style](https://clipcloud.cliplabs.top/pricing/)). When the paid balance is empty, up to 25 free images a day are used. Ask the assistant for a price before a big batch; every result also shows what it cost.
 - **Prompts** work in any language. English gives the best results, and assistants usually translate for you.
 
 ## Settings

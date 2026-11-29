@@ -73,7 +73,7 @@ How to work with it:
 - Never call generate_image again just because the first one is slow, timed out or returned an error after it started: that starts and charges a new generation. Call get_image instead. If you lost the creation_id, call get_image without it: it returns the latest generation started in this session.
 - Make one image unless the user asks for more (count, up to 10).
 - Images are WebP files. The links are temporary, so when the user wants to keep the images (for example in a project or a website), pass save_dir with a folder path, or download them.${SAVE_DIR ? `\n- Finished images are also saved automatically to ${SAVE_DIR} unless you pass another save_dir. Tell the user where the files are.` : ''}
-- Cost: images are paid from the API key's balance in credits (1 credit = $0.0025; ${PRICING_URL}). When the paid balance is empty, up to 25 free images a day are used. estimate_cost tells the price before generating; get_balance shows what is left; the result of a generation shows what it cost.
+- Cost: images are paid from the API key's balance in ClipCloud image credits, which the ClipCloud site, panel and bot show as \u{1F5BC}\uFE0F (1 credit = $0.0025, like tokens in text AI APIs; ${PRICING_URL}). When you tell the user a price, give the dollars too. When the paid balance is empty, up to 25 free images a day are used. estimate_cost tells the price before generating; get_balance shows what is left; the result of a generation shows what it cost.
 - If you get "Not enough balance", tell the user to top up in the web panel ${PANEL_URL} or in @clipcloudbot, or to wait for tomorrow's free images. Do not retry.
 - If the content filter blocks an image, suggest a rephrased prompt to the user.`;
 
