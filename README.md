@@ -179,6 +179,38 @@ Command `npx`, arguments `-y clipcloud-mcp`, environment variable `CLIPCLOUD_API
 
 </details>
 
+<details>
+<summary><b>Without installing: the remote server</b> (claude.ai, ChatGPT and other apps that connect by address)</summary>
+
+The same server runs at `https://clipcloud.cliplabs.top/mcp`. No Node.js is needed. It cannot save files to your computer: it shows the images and gives links, so download the images you want to keep.
+
+**Apps where you only paste an address** (for example custom connectors in claude.ai or ChatGPT): put your key into the address and keep it private, like a password:
+
+```
+https://clipcloud.cliplabs.top/mcp?apikey=clip-your-key
+```
+
+**Apps that can send headers** send the key as `Authorization: Bearer clip-your-key`. Claude Code:
+
+```bash
+claude mcp add --scope user --transport http clipcloud https://clipcloud.cliplabs.top/mcp --header "Authorization: Bearer clip-your-key"
+```
+
+Cursor (`~/.cursor/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "clipcloud": {
+      "url": "https://clipcloud.cliplabs.top/mcp",
+      "headers": { "Authorization": "Bearer clip-your-key" }
+    }
+  }
+}
+```
+
+</details>
+
 ## 3. Check that it works
 
 Ask your assistant: **"What is my ClipCloud balance?"** It should answer with your balance and the free images left today. Then ask for a picture.
@@ -237,7 +269,7 @@ In Claude Code they look like `/mcp__clipcloud__image`.
 
 ## Privacy
 
-The server runs on your computer. Your key is sent only to the ClipCloud API. Your prompts go to ClipCloud to make the images; images are saved only where you or the assistant choose. See the [privacy policy](https://clipai.pro/en/privacy/) and the [image use rules](https://clipai.pro/en/faq/image-use-rules/).
+The server you install runs on your computer, and your key is sent only to the ClipCloud API. The remote server (`clipcloud.cliplabs.top/mcp`) passes your requests to the ClipCloud API with your key; it does not store the key, does not log keys or prompts and does not save images. Your prompts go to ClipCloud to make the images; images are saved only where you or the assistant choose. See the [privacy policy](https://clipai.pro/en/privacy/) and the [image use rules](https://clipai.pro/en/faq/image-use-rules/).
 
 ## More from ClipCloud
 

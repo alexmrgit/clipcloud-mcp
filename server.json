@@ -16,6 +16,29 @@
     }
   ],
   "version": "0.1.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://clipcloud.cliplabs.top/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Your ClipCloud API key after the word Bearer.",
+          "isRequired": true,
+          "isSecret": true,
+          "value": "Bearer {api_key}",
+          "variables": {
+            "api_key": {
+              "description": "ClipCloud API key (starts with clip-). Free at https://clipcloud.cliplabs.top/panel/ or @clipcloudbot.",
+              "isRequired": true,
+              "isSecret": true,
+              "format": "string"
+            }
+          }
+        }
+      ]
+    }
+  ],
   "packages": [
     {
       "registryType": "npm",
