@@ -9,7 +9,8 @@ const BASE = (process.env.CLIPCLOUD_BASE_URL ?? '').trim() || DEFAULT_BASE;
 /** Only for tests: a shorter check interval than the 30 seconds the API asks for. */
 const POLL_MS = Math.max(1, Number(process.env.CLIPCLOUD_POLL_SECONDS) || POLL_SECONDS) * 1000;
 /** Optional default folder: when set, every finished image is also saved there. */
-const SAVE_DIR = (process.env.CLIPCLOUD_SAVE_DIR ?? '').trim() ? absolute(process.env.CLIPCLOUD_SAVE_DIR as string) : undefined;
+const RAW_SAVE_DIR = (process.env.CLIPCLOUD_SAVE_DIR ?? '').trim();
+const SAVE_DIR = RAW_SAVE_DIR ? absolute(RAW_SAVE_DIR) : undefined;
 
 const NO_KEY = `CLIPCLOUD_API_KEY is not set. Tell the user to get a free ClipCloud API key (it starts with "clip-") in the web panel ${PANEL_URL} or in the Telegram bot @clipcloudbot, add it as CLIPCLOUD_API_KEY to the env of the ClipCloud MCP server in their AI app settings, and restart the app.`;
 
@@ -41,3 +42,6 @@ const server = createServer({
 await server.connect(new StdioServerTransport());
 if (!KEY) console.error(`clipcloud-mcp: ${NO_KEY}`);
 if (baseProblem) console.error(`clipcloud-mcp: ${baseProblem}`);
+if (RAW_SAVE_DIR && !SAVE_DIR) {
+	console.error(`clipcloud-mcp: CLIPCLOUD_SAVE_DIR "${RAW_SAVE_DIR}" has a variable that could not be replaced, so images are not saved automatically. Use a full path.`);
+}

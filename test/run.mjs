@@ -323,6 +323,42 @@ await t('relative save_dir goes under CLIPCLOUD_SAVE_DIR, files are never replac
 await saving.close();
 await rm(saveRoot, { recursive: true, force: true });
 
+// Claude Desktop passes the default "${HOME}/Downloads/ClipCloud" of the extension setting without replacing ${HOME}.
+const fakeHome = await mkdtemp(join(tmpdir(), 'ccmcp-home-'));
+const homeEnv = { HOME: fakeHome, USERPROFILE: fakeHome };
+await t('${HOME} in CLIPCLOUD_SAVE_DIR and ${DOWNLOADS} in save_dir are replaced', async () => {
+	const c = await connect('clip-good', { ...homeEnv, CLIPCLOUD_SAVE_DIR: '${HOME}/Downloads/ClipCloud' });
+	try {
+		const target = join(fakeHome, 'Downloads', 'ClipCloud');
+		assert.ok(c.getInstructions().includes(`saved automatically to ${target}`), 'instructions show the real folder');
+		const r = await gen(c, { prompt: 'a fox', file_name: 'fox' });
+		assert.equal(r.structuredContent.images[0].saved_path, join(target, 'fox.webp'));
+		const d = await gen(c, { prompt: 'a fox', save_dir: '${DOWNLOADS}/pics', file_name: 'fox' });
+		assert.equal(d.structuredContent.images[0].saved_path, join(fakeHome, 'Downloads', 'pics', 'fox.webp'));
+		const h = await gen(c, { prompt: 'a fox', save_dir: '$HOME/home-pics', file_name: 'fox' });
+		assert.equal(h.structuredContent.images[0].saved_path, join(fakeHome, 'home-pics', 'fox.webp'));
+		assert.deepEqual((await readdir(fakeHome)).sort(), ['Downloads', 'home-pics'], 'no folder named ${HOME}');
+	} finally {
+		await c.close();
+	}
+});
+await t('an unknown ${...} variable never becomes a folder', async () => {
+	const c = await connect('clip-good', { ...homeEnv, CLIPCLOUD_SAVE_DIR: '${NOPE}/x' });
+	try {
+		assert.doesNotMatch(c.getInstructions(), /saved automatically/);
+		const r = await gen(c, { prompt: 'a fox' });
+		assert.ok(!r.isError);
+		assert.equal(r.structuredContent.images[0].saved_path, undefined);
+		const b = await gen(c, { prompt: 'a fox', save_dir: '${NOPE}/y' });
+		assert.match(text(b), /contains a variable that could not be replaced/);
+		assert.match(text(b), /1\. http/);
+		assert.deepEqual((await readdir(fakeHome)).filter((n) => n.includes('$')), []);
+	} finally {
+		await c.close();
+	}
+});
+await rm(fakeHome, { recursive: true, force: true });
+
 await rm(tmp, { recursive: true, force: true });
 mock.kill();
 console.log(`${passed} passed`);

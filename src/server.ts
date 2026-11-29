@@ -73,10 +73,33 @@ export interface ServerOptions {
 	projectDir?: string;
 }
 
-/** "~" means the home folder; a relative path is taken from base (or the home folder). */
-export function absolute(path: string, base?: string): string {
-	const p = path.trim();
-	const expanded = p === '~' ? homedir() : p.startsWith('~/') || p.startsWith('~\\') ? join(homedir(), p.slice(2)) : p;
+/**
+ * Replaces home-folder shortcuts: "~", $HOME, %USERPROFILE% and the MCPB variables ${HOME}, ${DESKTOP}, ${DOCUMENTS},
+ * ${DOWNLOADS} (some apps pass a setting's default value without replacing them). Returns undefined if an unknown
+ * ${...} is left, so no folder with such a name is ever created.
+ */
+export function expandHome(path: string): string | undefined {
+	const home = homedir();
+	const folders: Record<string, string> = {
+		HOME: home,
+		USERPROFILE: home,
+		DESKTOP: join(home, 'Desktop'),
+		DOCUMENTS: join(home, 'Documents'),
+		DOWNLOADS: join(home, 'Downloads'),
+	};
+	let p = path.trim();
+	p = p.replace(/\$\{([A-Za-z_]+)\}/g, (all, name: string) => folders[name.toUpperCase()] ?? all);
+	p = p.replace(/%(USERPROFILE|HOMEPATH)%/gi, home);
+	p = p.replace(/^\$HOME(?=$|[\\/])/, home);
+	if (p === '~') p = home;
+	else if (p.startsWith('~/') || p.startsWith('~\\')) p = join(home, p.slice(2));
+	return p.includes('${') ? undefined : p;
+}
+
+/** A path with home shortcuts expanded; a relative path is taken from base (or the home folder). */
+export function absolute(path: string, base?: string): string | undefined {
+	const expanded = expandHome(path);
+	if (expanded === undefined) return undefined;
 	return isAbsolute(expanded) ? expanded : resolve(base ?? homedir(), expanded);
 }
 
@@ -207,7 +230,10 @@ export function createServer(opts: ServerOptions): McpServer {
 	async function targetFolder(saveDir: string | undefined): Promise<{ dir?: string; problem?: string }> {
 		const raw = saveDir?.trim();
 		if (!raw) return { dir: opts.saveDir };
-		const expanded = raw === '~' || raw.startsWith('~/') || raw.startsWith('~\\') ? absolute(raw) : raw;
+		const expanded = expandHome(raw);
+		if (expanded === undefined) {
+			return { problem: `The folder "${raw}" contains a variable that could not be replaced. Use a full path, for example /Users/name/Pictures.` };
+		}
 		if (isAbsolute(expanded)) return { dir: expanded };
 		if (opts.saveDir) return { dir: resolve(opts.saveDir, expanded) };
 		try {

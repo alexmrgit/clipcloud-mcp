@@ -15,7 +15,7 @@
       "sizes": ["512x512"]
     }
   ],
-  "version": "0.1.0",
+  "version": "0.1.1",
   "remotes": [
     {
       "type": "streamable-http",
@@ -43,7 +43,7 @@
     {
       "registryType": "npm",
       "identifier": "clipcloud-mcp",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "transport": {
         "type": "stdio"
       },

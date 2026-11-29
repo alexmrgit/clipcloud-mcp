@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Folder settings with `${HOME}`, `${DESKTOP}`, `${DOCUMENTS}`, `${DOWNLOADS}`, `$HOME` or `%USERPROFILE%` now point to the right folder. Claude Desktop passed the default images folder of the extension as `${HOME}/Downloads/ClipCloud` without replacing `${HOME}`, so images were saved to a folder named `${HOME}` inside the home folder.
+- A folder with an unknown `${...}` variable is never created; the assistant gets the links and a note instead.
+
 ## 0.1.0
 
 First release.
