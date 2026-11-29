@@ -12,6 +12,7 @@ import { z } from 'zod';
 import {
 	ClipCloud,
 	ClipCloudError,
+	CREDIT_USD,
 	DEFAULT_BASE,
 	PANEL_URL,
 	POLL_SECONDS,
@@ -91,7 +92,7 @@ function client(): ClipCloud {
 	if (!KEY) throw new ClipCloudError(NO_KEY);
 	const problem = baseUrlProblem();
 	if (problem) throw new ClipCloudError(problem);
-	return new ClipCloud(KEY, BASE);
+	return new ClipCloud(KEY, BASE, `clipcloud-mcp/${version}`);
 }
 
 function textResult(text: string, isError = false) {
@@ -129,7 +130,16 @@ function freePath(dir: string, stem: string, ext: string): string {
 	return path;
 }
 
-const server = new McpServer({ name: 'clipcloud', title: 'ClipCloud', version }, { instructions: INSTRUCTIONS });
+const server = new McpServer(
+	{
+		name: 'clipcloud',
+		title: 'ClipCloud',
+		version,
+		websiteUrl: 'https://clipcloud.cliplabs.top/',
+		icons: [{ src: 'https://clipcloud.cliplabs.top/icon-512.png', mimeType: 'image/png', sizes: ['512x512'] }],
+	},
+	{ instructions: INSTRUCTIONS },
+);
 
 /** The folder to save to. Relative paths use CLIPCLOUD_SAVE_DIR, else the client's workspace (MCP roots, or CLAUDE_PROJECT_DIR). */
 async function targetFolder(saveDir: string | undefined): Promise<{ dir?: string; problem?: string }> {
@@ -162,25 +172,45 @@ async function present(
 	opts: { returnImages: boolean; saveDir?: string; fileName?: string; prompt?: string; style?: string; deadline: number },
 	signal: AbortSignal,
 ) {
-	if (gen.state === 'running') return textResult(stillRunning(gen.creationId, gen.message));
+	if (gen.state === 'running') {
+		return {
+			content: [{ type: 'text' as const, text: stillRunning(gen.creationId, gen.message) }],
+			structuredContent: {
+				status: 'running' as const,
+				creation_id: gen.creationId,
+				images: [],
+				...(gen.message ? { warnings: [gen.message] } : {}),
+				next_step: 'Call get_image with this creation_id to wait for the images. Do not call generate_image again.',
+			},
+		};
+	}
 	if (gen.state === 'failed') return textResult(`${gen.message} [creation_id ${gen.creationId}]`, true);
+	const warnings: string[] = [];
 
 	const lines: string[] = [`Done: ${gen.images.length} image${gen.images.length === 1 ? '' : 's'}. creation_id: ${gen.creationId}`];
 	if (opts.style) lines.push(`Style: ${opts.style}`);
 	if (opts.prompt) lines.push(`Prompt: ${opts.prompt}`);
 	if (gen.costCredits !== undefined) lines.push(`Cost: ${credits(gen.costCredits)}`);
 	if (gen.freeImagesUsed !== undefined) lines.push(`Free images used: ${gen.freeImagesUsed}`);
-	if (gen.censored > 0) lines.push(`${gen.censored} more image(s) were blocked by the content filter.`);
+	if (gen.censored > 0) {
+		lines.push(`${gen.censored} more image(s) were blocked by the content filter.`);
+		warnings.push(`${gen.censored} image(s) were blocked by the content filter.`);
+	}
 
 	let dir: string | undefined;
 	const target = await targetFolder(opts.saveDir);
-	if (target.problem) lines.push(`${target.problem} The links below still work for now.`);
+	if (target.problem) {
+		lines.push(`${target.problem} The links below still work for now.`);
+		warnings.push(target.problem);
+	}
 	if (target.dir) {
 		try {
 			await mkdir(target.dir, { recursive: true });
 			dir = target.dir;
 		} catch (error) {
-			lines.push(`Could not save to the folder "${target.dir}" (${(error as Error).message}). Use a folder you can write to. The links below still work for now.`);
+			const problem = `Could not save to the folder "${target.dir}" (${(error as Error).message}). Use a folder you can write to.`;
+			lines.push(`${problem} The links below still work for now.`);
+			warnings.push(problem);
 		}
 	}
 
@@ -217,15 +247,29 @@ async function present(
 				}
 			} catch (error) {
 				line += `\n   ${(error as Error).message}`;
+				warnings.push(`Image ${n + 1}: ${(error as Error).message}`);
 				if (needSave) missed = true;
 			}
 		}
 		lines.push(line);
 	}
 	if (dir && !already && saved.length) savedFiles.set(`${gen.creationId}|${dir}`, saved);
-	if (missed) lines.push(`Some images were not saved. Call get_image with creation_id ${gen.creationId} and the same save_dir to try again.`);
+	const retry = `Some images were not saved. Call get_image with creation_id ${gen.creationId} and the same save_dir to try again.`;
+	if (missed) lines.push(retry);
 	lines.push('The links are temporary. Save the files to keep them.');
-	return { content: [{ type: 'text' as const, text: lines.join('\n') }, ...images] };
+	const structuredContent = {
+		status: 'done' as const,
+		creation_id: gen.creationId,
+		...(opts.style ? { style: opts.style } : {}),
+		...(opts.prompt ? { prompt: opts.prompt } : {}),
+		images: gen.images.map((url, n) => (saved[n] ? { url, saved_path: saved[n] } : { url })),
+		...(gen.costCredits !== undefined ? { cost_credits: gen.costCredits, cost_usd: usd(gen.costCredits) } : {}),
+		...(gen.freeImagesUsed !== undefined ? { free_images_used: gen.freeImagesUsed } : {}),
+		...(gen.censored > 0 ? { blocked: gen.censored } : {}),
+		...(warnings.length ? { warnings } : {}),
+		next_step: missed ? retry : 'The links are temporary. Save the files to keep them.',
+	};
+	return { content: [{ type: 'text' as const, text: lines.join('\n') }, ...images], structuredContent };
 }
 
 /** Sends MCP progress notifications while waiting, if the client asked for them. */
@@ -264,6 +308,25 @@ const WAIT = z
 	.describe(
 		`How long this call may take, in seconds (default ${DEFAULT_WAIT}). Many apps cancel a tool call after about 60 seconds, so keep the default unless you know your app allows longer calls. If the images are not ready in time, the answer says so and gives the creation_id.`,
 	);
+/** Dollars for a number of credits, rounded like the text answers. */
+const usd = (value: number) => Math.round(value * CREDIT_USD * 10000) / 10000;
+
+const IMAGE_RESULT = {
+	status: z.enum(['done', 'running']).describe('"done": the images are ready. "running": still generating; call get_image with creation_id.'),
+	creation_id: z.string().describe('ID of the generation; pass it to get_image.'),
+	style: z.string().optional(),
+	prompt: z.string().optional(),
+	images: z
+		.array(z.object({ url: z.string().describe('Temporary download link (WebP).'), saved_path: z.string().optional().describe('Where the file was saved.') }))
+		.describe('Finished images; empty while running.'),
+	cost_credits: z.number().optional().describe('Charged from the paid balance, in credits (1 credit = $0.0025).'),
+	cost_usd: z.number().optional(),
+	free_images_used: z.number().optional().describe('Free daily images used instead of the paid balance.'),
+	blocked: z.number().optional().describe('Images removed by the content filter.'),
+	warnings: z.array(z.string()).optional(),
+	next_step: z.string().describe('What to do next.'),
+};
+
 const OUTPUT = {
 	save_dir: z
 		.string()
@@ -297,6 +360,7 @@ server.registerTool(
 			wait_seconds: WAIT,
 			...OUTPUT,
 		},
+		outputSchema: IMAGE_RESULT,
 		annotations: { title: 'Generate image', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
 	},
 	async (args, extra) => {
@@ -340,6 +404,7 @@ server.registerTool(
 			wait_seconds: WAIT,
 			...OUTPUT,
 		},
+		outputSchema: IMAGE_RESULT,
 		annotations: { title: 'Get image', readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
 	},
 	async (args, extra) => {
@@ -376,6 +441,10 @@ server.registerTool(
 		title: 'List styles',
 		description: 'List all ClipCloud styles with their image sizes and a short note. The style sets the look, the size and the price.',
 		inputSchema: {},
+		outputSchema: {
+			styles: z.array(z.object({ name: z.string(), width: z.number(), height: z.number(), note: z.string().optional() })),
+			pricing_url: z.string(),
+		},
 		annotations: { title: 'List styles', readOnlyHint: true, openWorldHint: true },
 	},
 	async () => {
@@ -383,12 +452,17 @@ server.registerTool(
 			const styles = await client().styles();
 			const order = Object.keys(STYLE_NOTES);
 			const rank = (name: string) => (order.includes(name) ? order.indexOf(name) : order.length);
-			const lines = styles
-				.sort((a, b) => rank(a.name) - rank(b.name))
-				.map((s) => `${s.name}: ${s.width}x${s.height}${STYLE_NOTES[s.name] ? `, ${STYLE_NOTES[s.name]}` : ''}`);
-			return textResult(
-				`${styles.length} styles. Pass the name as "style" to generate_image.\n${lines.join('\n')}\nPrices per style: ${PRICING_URL} (estimate_cost gives the price for a request).`,
-			);
+			const sorted = styles.sort((a, b) => rank(a.name) - rank(b.name));
+			const lines = sorted.map((s) => `${s.name}: ${s.width}x${s.height}${STYLE_NOTES[s.name] ? `, ${STYLE_NOTES[s.name]}` : ''}`);
+			return {
+				...textResult(
+					`${styles.length} styles. Pass the name as "style" to generate_image.\n${lines.join('\n')}\nPrices per style: ${PRICING_URL} (estimate_cost gives the price for a request).`,
+				),
+				structuredContent: {
+					styles: sorted.map((s) => ({ name: s.name, width: s.width, height: s.height, ...(STYLE_NOTES[s.name] ? { note: STYLE_NOTES[s.name] } : {}) })),
+					pricing_url: PRICING_URL,
+				},
+			};
 		} catch (error) {
 			return errorResult(error);
 		}
@@ -402,14 +476,18 @@ server.registerTool(
 		description:
 			'Tell the price of a generation before making it. Nothing is generated or charged. This is the paid price; when the paid balance is empty, up to 25 images a day are free.',
 		inputSchema: { style: STYLE, count: COUNT },
+		outputSchema: { style: z.string(), count: z.number(), cost_credits: z.number(), cost_usd: z.number() },
 		annotations: { title: 'Estimate cost', readOnlyHint: true, openWorldHint: true },
 	},
 	async (args) => {
 		try {
 			const cost = await client().estimate({ prompt: 'price check', styleName: args.style, ...(args.count !== 1 ? { count: args.count } : {}) });
-			return textResult(
-				`${args.count} image${args.count === 1 ? '' : 's'} in ${args.style}: about ${credits(cost)}. The final cost can differ slightly. When the paid balance is empty, up to 25 images a day are free.`,
-			);
+			return {
+				...textResult(
+					`${args.count} image${args.count === 1 ? '' : 's'} in ${args.style}: about ${credits(cost)}. The final cost can differ slightly. When the paid balance is empty, up to 25 images a day are free.`,
+				),
+				structuredContent: { style: args.style, count: args.count, cost_credits: cost, cost_usd: usd(cost) },
+			};
 		} catch (error) {
 			return errorResult(error);
 		}
@@ -422,6 +500,11 @@ server.registerTool(
 		title: 'Get balance',
 		description: 'Show the paid balance of the API key and how many free images are left today.',
 		inputSchema: {},
+		outputSchema: {
+			balance_credits: z.number().describe('Paid balance in credits (1 credit = $0.0025).'),
+			balance_usd: z.number(),
+			free_images_left: z.number().optional().describe('Free images left today, out of 25. Used when the paid balance is empty.'),
+		},
 		annotations: { title: 'Get balance', readOnlyHint: true, openWorldHint: true },
 	},
 	async () => {
@@ -430,7 +513,14 @@ server.registerTool(
 			const lines = [`Paid balance: ${credits(b.balance)}.`];
 			if (b.freeLeft !== undefined) lines.push(`Free images left today: ${b.freeLeft} of 25 (used when the paid balance is empty).`);
 			lines.push(TOP_UP);
-			return textResult(lines.join('\n'));
+			return {
+				...textResult(lines.join('\n')),
+				structuredContent: {
+					balance_credits: b.balance,
+					balance_usd: usd(b.balance),
+					...(b.freeLeft !== undefined ? { free_images_left: b.freeLeft } : {}),
+				},
+			};
 		} catch (error) {
 			return errorResult(error);
 		}
@@ -481,6 +571,58 @@ server.registerTool(
 			return errorResult(error);
 		}
 	},
+);
+
+// Prompts: ready requests that apps show as commands (for example /mcp__clipcloud__image in Claude Code).
+const say = (text: string) => ({ messages: [{ role: 'user' as const, content: { type: 'text' as const, text } }] });
+const saveTo = (folder?: string) => (folder?.trim() ? ` Save it to ${folder.trim()}.` : '');
+
+server.registerPrompt(
+	'image',
+	{
+		title: 'Make an image',
+		description: 'Make an AI image with ClipCloud from a short description.',
+		argsSchema: {
+			description: z.string().describe('What the picture should show, in any language.'),
+			style: z.string().optional().describe('Optional ClipCloud style, for example aquarelle, anime, photorealistic-1.'),
+			save_to: z.string().optional().describe('Optional folder to save the image to.'),
+		},
+	},
+	({ description, style, save_to }) =>
+		say(
+			`Make an image with ClipCloud: ${description}\n${style?.trim() ? `Use the ${style.trim()} style.` : 'Pick the style that fits best.'} Write a detailed English prompt for it, then call generate_image. If it is not ready yet, wait with get_image.${saveTo(save_to)}`,
+		),
+);
+
+server.registerPrompt(
+	'cover',
+	{
+		title: 'Cover image',
+		description: 'Make a wide cover or header image for an article, a post or a page.',
+		argsSchema: {
+			topic: z.string().describe('Title or topic of the article or page.'),
+			save_to: z.string().optional().describe('Optional folder to save the image to.'),
+		},
+	},
+	({ topic, save_to }) =>
+		say(
+			`Make a wide cover image for: ${topic}\nDescribe a scene that fits the topic (not just the title), with no text or letters in the image. Use a horizontal style such as FullHD-HQ-h or HQ-1280-720-h. Write the prompt in English, then call generate_image and wait with get_image if needed.${saveTo(save_to)}`,
+		),
+);
+
+server.registerPrompt(
+	'integrate',
+	{
+		title: 'Add image generation to my app',
+		description: 'Add ClipCloud AI image generation to the code of your app, site or bot.',
+		argsSchema: {
+			feature: z.string().optional().describe('Optional: what the app should do, for example "a cover image for every new blog post".'),
+		},
+	},
+	({ feature }) =>
+		say(
+			`Add ClipCloud AI image generation to this project${feature?.trim() ? `: ${feature.trim()}` : ''}.\nFirst look at the project to find its language and structure, then call get_integration_guide with that language and follow it. Ask me about anything that needs my decision, such as the referral soft_id, before you write it into the code.`,
+		),
 );
 
 await server.connect(new StdioServerTransport());

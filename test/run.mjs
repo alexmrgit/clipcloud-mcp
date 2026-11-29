@@ -47,7 +47,10 @@ const good = await connect('clip-good');
 const tmp = await mkdtemp(join(tmpdir(), 'ccmcp-'));
 
 await t('server info and instructions', async () => {
-	assert.equal(good.getServerVersion().name, 'clipcloud');
+	const info = good.getServerVersion();
+	assert.equal(info.name, 'clipcloud');
+	assert.match(info.icons[0].src, /^https:\/\/clipcloud\.cliplabs\.top\/.+\.png$/);
+	assert.equal(info.websiteUrl, 'https://clipcloud.cliplabs.top/');
 	const ins = good.getInstructions();
 	assert.match(ins, /Never call generate_image again/);
 	assert.match(ins, /call get_image without it/);
@@ -78,17 +81,36 @@ await t('balance', async () => {
 	assert.ok(!r.isError);
 	assert.match(text(r), /431\.9 credits \(\$1\.08\)/);
 	assert.match(text(r), /Free images left today: 25 of 25/);
+	assert.deepEqual(r.structuredContent, { balance_credits: 431.9, balance_usd: 1.0798, free_images_left: 25 });
+	const { agent } = await (await fetch(`http://127.0.0.1:${PORT}/__agent`)).json();
+	assert.match(agent, /^clipcloud-mcp\/\d+\.\d+\.\d+$/, 'User-Agent with the version');
+});
+await t('prompts: image, cover, integrate', async () => {
+	const { prompts } = await good.listPrompts();
+	assert.deepEqual(prompts.map((p) => p.name).sort(), ['cover', 'image', 'integrate']);
+	for (const p of prompts) assert.ok(p.title && p.description, p.name);
+	const img = await good.getPrompt({ name: 'image', arguments: { description: 'a red fox', save_to: '~/Pictures' } });
+	assert.match(img.messages[0].content.text, /a red fox[\s\S]*Pick the style[\s\S]*generate_image[\s\S]*Save it to ~\/Pictures\./);
+	const cover = await good.getPrompt({ name: 'cover', arguments: { topic: 'Winter hiking' } });
+	assert.match(cover.messages[0].content.text, /Winter hiking[\s\S]*FullHD-HQ-h/);
+	assert.doesNotMatch(cover.messages[0].content.text, /Save it to/);
+	const integ = await good.getPrompt({ name: 'integrate', arguments: {} });
+	assert.match(integ.messages[0].content.text, /get_integration_guide/);
 });
 await t('styles', async () => {
 	const r = await good.callTool({ name: 'list_styles', arguments: {} });
 	assert.match(text(r), /2 styles/);
 	assert.match(text(r), /lowquality: 512x512, draft/);
 	assert.ok(text(r).indexOf('lowquality') < text(r).indexOf('standard:'), 'sorted');
+	assert.equal(r.structuredContent.styles[0].name, 'lowquality');
+	assert.equal(r.structuredContent.styles[0].width, 512);
+	assert.match(r.structuredContent.styles[0].note, /draft/);
 });
 await t('estimate cost', async () => {
 	const r = await good.callTool({ name: 'estimate_cost', arguments: { style: 'standard', count: 3 } });
 	assert.ok(!r.isError, text(r));
 	assert.match(text(r), /3 images in standard: about 2\.1 credits/);
+	assert.deepEqual(r.structuredContent, { style: 'standard', count: 3, cost_credits: 2.1, cost_usd: 0.0053 });
 });
 await t('generate waits, returns link, cost and inline image', async () => {
 	const r = await gen(good, { prompt: ' a cat ', return_images: true });
@@ -97,6 +119,12 @@ await t('generate waits, returns link, cost and inline image', async () => {
 	assert.match(text(r), /Prompt: a cat\n/);
 	assert.match(text(r), /1\. http:\/\/127/);
 	assert.match(text(r), /Cost: 0\.2 credits/);
+	assert.equal(r.structuredContent.status, 'done');
+	assert.equal(r.structuredContent.prompt, 'a cat');
+	assert.equal(r.structuredContent.cost_credits, 0.2);
+	assert.equal(r.structuredContent.cost_usd, 0.0005);
+	assert.match(r.structuredContent.images[0].url, /^http:\/\/127/);
+	assert.equal(r.structuredContent.images[0].saved_path, undefined);
 	assert.equal(images(r).length, 1);
 	assert.equal(images(r)[0].mimeType, 'image/webp');
 });
@@ -116,10 +144,15 @@ await t('wait 0: still generating; get_image (by id) finishes and saves with a f
 	assert.match(text(r), /Still generating\. creation_id: \S+/);
 	assert.match(text(r), /Do not call generate_image again/);
 	const id = text(r).match(/creation_id: (\S+)/)[1];
+	assert.deepEqual(r.structuredContent.images, []);
+	assert.equal(r.structuredContent.status, 'running');
+	assert.equal(r.structuredContent.creation_id, id);
+	assert.match(r.structuredContent.next_step, /get_image/);
 	const g = await good.callTool({ name: 'get_image', arguments: { creation_id: id, wait_seconds: 20, return_images: false, save_dir: tmp, file_name: 'birds.png' } });
 	assert.match(text(g), /Done: 2 images/);
 	assert.match(text(g), /Prompt: two birds/);
 	assert.deepEqual((await readdir(tmp)).sort(), ['birds-1.webp', 'birds-2.webp']);
+	assert.deepEqual(g.structuredContent.images.map((i) => i.saved_path), [join(tmp, 'birds-1.webp'), join(tmp, 'birds-2.webp')]);
 	const again = await good.callTool({ name: 'get_image', arguments: { creation_id: id, wait_seconds: 0, return_images: false, save_dir: tmp, file_name: 'birds' } });
 	assert.match(text(again), /saved: .*birds-1\.webp/);
 	assert.equal((await readdir(tmp)).length, 2, 'saved twice');

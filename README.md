@@ -214,6 +214,18 @@ Ask your assistant: **"What is my ClipCloud balance?"** It should answer with yo
 
 The [integration](integration/) folder has the same guide the assistant gets and ready clients for [JavaScript](integration/clipcloud.mjs), [Python](integration/clipcloud.py), [PHP](integration/clipcloud.php) and [curl](integration/curl.sh). They handle the waiting, temporary errors and downloads the right way. Full API docs: [clipcloud.cliplabs.top/docs](https://clipcloud.cliplabs.top/docs/).
 
+## Commands
+
+Apps that show MCP prompts as commands (Claude Code, VS Code and others) get three ready requests:
+
+| Command | What it does |
+|---|---|
+| `image` | Makes a picture from a short description, optionally in a given style and folder. |
+| `cover` | Makes a wide cover image for an article or a page, without text in it. |
+| `integrate` | Adds ClipCloud image generation to the code of your app, site or bot. |
+
+In Claude Code they look like `/mcp__clipcloud__image`.
+
 ## Troubleshooting
 
 - **"CLIPCLOUD_API_KEY is not set"**: the key is missing from the app's MCP settings. Add it and restart the app.

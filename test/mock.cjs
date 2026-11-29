@@ -15,12 +15,15 @@ const STYLES = process.env.MOCK_ALL_STYLES ? ALL : ['standard', 'lowquality'];
 const jobs = {};
 let n = 0;
 const IMAGE = Buffer.from('RIFF0000WEBPVP8 fake');
+let lastAgent = '';
 
 http.createServer((req, res) => {
   const send = (code, obj, type = 'application/json') => {
     res.writeHead(code, { 'content-type': type });
     res.end(type === 'application/json' ? JSON.stringify(obj) : obj);
   };
+  if (req.url === '/__agent') return send(200, { agent: lastAgent });
+  if (!req.url.startsWith('/images/')) lastAgent = req.headers['user-agent'] || '';
   if (!req.url.startsWith('/images/') && req.headers.authorization !== 'Bearer clip-good') return send(401, { success: false, message: 'Invalid API Key' });
   let body = '';
   req.on('data', (c) => (body += c));

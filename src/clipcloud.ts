@@ -163,6 +163,8 @@ export class ClipCloud {
 	constructor(
 		private readonly key: string,
 		private readonly base: string = DEFAULT_BASE,
+		/** Sent as User-Agent, for example "clipcloud-mcp/0.1.0". */
+		private readonly userAgent: string = 'clipcloud-mcp',
 	) {}
 
 	/**
@@ -183,7 +185,7 @@ export class ClipCloud {
 					headers: {
 						Authorization: `Bearer ${this.key}`,
 						...(body ? { 'Content-Type': 'application/json' } : {}),
-						'User-Agent': 'clipcloud-mcp',
+						'User-Agent': this.userAgent,
 					},
 					body: body ? JSON.stringify(body) : undefined,
 					signal: withTimeout(Math.min(60000, left), opts.signal),
