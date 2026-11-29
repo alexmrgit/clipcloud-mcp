@@ -185,7 +185,7 @@ Ask your assistant: **"What is my ClipCloud balance?"** It should answer with yo
 
 ## Good to know
 
-- **It takes a minute or more.** Small styles are usually ready in 1 to 5 minutes. Full HD, 4K and upscaled styles can take 15 minutes or more at busy times. If an image is not ready within about 45 seconds, the assistant gets a generation ID and keeps checking the same generation, so just wait. The server tells the assistant not to start a new one, so you are not charged twice.
+- **It takes a minute or more.** Small styles are usually ready in 1 to 5 minutes. Full HD, 4K and upscaled styles can take 15 minutes or more at busy times. The ClipCloud API returns a generation ID at once, and the server then checks the result every 30 seconds (as the API docs ask) for up to 45 seconds within the same request, so quick images come back in one step. If the image is not ready by then, the assistant gets the generation ID and keeps checking the same generation, so just wait. The server tells the assistant not to start a new one, so you are not charged twice.
 - **Save the files.** Image links expire. Ask the assistant to save images to a folder (in Claude Code, Cursor and VS Code a folder of the open project works), or set `CLIPCLOUD_SAVE_DIR` (see below) so every image is saved automatically. Existing files are never replaced. Images are WebP files.
 - **Previews.** The assistant sees small previews of up to 2 finished images, which uses some chat space. Ask it to skip previews if you make many images.
 - **Cost.** Images are paid from your key's balance in credits, shown as 🖼️ in the ClipCloud panel and bot (1 credit = $0.0025, [prices by style](https://clipcloud.cliplabs.top/pricing/)). When the paid balance is empty, up to 25 free images a day are used. Ask the assistant for a price before a big batch; every result also shows what it cost.
@@ -203,7 +203,7 @@ Ask your assistant: **"What is my ClipCloud balance?"** It should answer with yo
 
 | Tool | What it does |
 |---|---|
-| `generate_image` | Makes images from a prompt in a style. Waits up to 45 seconds, shows the images, returns links and saves files if asked. If the images are not ready yet, returns a generation ID. |
+| `generate_image` | Starts a generation from a prompt in a style and waits up to 45 seconds for it. Shows the images, returns links and saves files if asked. If the images are not ready yet, returns the generation ID. |
 | `get_image` | Gets the images of a generation by its ID, waiting again if needed. Without an ID, takes the latest generation of this session. |
 | `list_styles` | Lists the 35 styles with their sizes. |
 | `estimate_cost` | Tells the price of a generation before making it. Nothing is charged. |
