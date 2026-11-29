@@ -14,7 +14,10 @@
     "text to image",
     "ai image",
     "claude",
-    "cursor"
+    "cursor",
+    "image-generation-api",
+    "text-to-image-api",
+    "integration"
   ],
   "author": {
     "name": "ClipLabs",
@@ -32,14 +35,16 @@
     "clipcloud-mcp": "dist/index.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "integration"
   ],
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "build": "tsc && chmod +x dist/index.js",
-    "test": "npm run build && node test/run.mjs",
+    "build": "tsc && node -e \"require('fs').chmodSync('dist/index.js', 0o755)\"",
+    "test": "npm run build && node test/run.mjs && node test/samples.mjs",
+    "test:server": "npm run build && node test/run.mjs",
     "prepublishOnly": "npm run build"
   },
   "dependencies": {

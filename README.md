@@ -14,6 +14,10 @@ Every ClipCloud key gets **25 free images a day**. Paid images start at $0.0005.
 
 > How much would 10 Full HD images cost? How many free images do I have left today?
 
+> Add AI cover images for new posts to my blog app
+
+For the last kind of request, the assistant gets a guide to the ClipCloud API with tested code for JavaScript, Python and PHP, and writes the integration for your project.
+
 ## 1. Get a ClipCloud key
 
 The key is free and starts with `clip-`. Get it in one of two places:
@@ -204,6 +208,11 @@ Ask your assistant: **"What is my ClipCloud balance?"** It should answer with yo
 | `list_styles` | Lists the 35 styles with their sizes. |
 | `estimate_cost` | Tells the price of a generation before making it. Nothing is charged. |
 | `get_balance` | Shows the paid balance and the free images left today. |
+| `get_integration_guide` | Gives the assistant the ClipCloud API guide and tested code, so it can add image generation to your own app. |
+
+## Use ClipCloud in your own code
+
+The [integration](integration/) folder has the same guide the assistant gets and ready clients for [JavaScript](integration/clipcloud.mjs), [Python](integration/clipcloud.py), [PHP](integration/clipcloud.php) and [curl](integration/curl.sh). They handle the waiting, temporary errors and downloads the right way. Full API docs: [clipcloud.cliplabs.top/docs](https://clipcloud.cliplabs.top/docs/).
 
 ## Troubleshooting
 

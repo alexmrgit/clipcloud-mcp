@@ -60,7 +60,7 @@ jobs:
       - name: Build the Claude Desktop extension
         run: |
           mkdir bundle
-          cp -R dist package.json package-lock.json manifest.json icon.png README.md LICENSE bundle/
+          cp -R dist integration package.json package-lock.json manifest.json icon.png README.md LICENSE bundle/
           (cd bundle && npm ci --omit=dev --ignore-scripts)
           npx -y "@anthropic-ai/mcpb@$MCPB_VERSION" validate bundle/manifest.json
           npx -y "@anthropic-ai/mcpb@$MCPB_VERSION" pack bundle clipcloud.mcpb

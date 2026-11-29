@@ -35,7 +35,8 @@
     { "name": "get_image", "description": "Get the images of a generation that was not ready yet" },
     { "name": "list_styles", "description": "List the 35 styles with their sizes" },
     { "name": "estimate_cost", "description": "Tell the price of a generation before making it" },
-    { "name": "get_balance", "description": "Show the paid balance and the free images left today" }
+    { "name": "get_balance", "description": "Show the paid balance and the free images left today" },
+    { "name": "get_integration_guide", "description": "How to add ClipCloud image generation to your own app: API, error handling and tested code" }
   ],
   "keywords": ["image generation", "text to image", "ai images", "clipcloud"],
   "license": "MIT",

@@ -1,6 +1,6 @@
 // End-to-end test: an MCP client starts the server (stdio) against a local stand-in for the ClipCloud API.
 import { spawn } from 'node:child_process';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -51,11 +51,13 @@ await t('server info and instructions', async () => {
 	const ins = good.getInstructions();
 	assert.match(ins, /Never call generate_image again/);
 	assert.match(ins, /call get_image without it/);
+	assert.match(ins, /get_integration_guide/);
+	assert.match(ins, /where or how to make a picture/);
 	assert.doesNotMatch(ins, /saved automatically/);
 });
-await t('lists 5 tools with titles, descriptions and annotations', async () => {
+await t('lists 6 tools with titles, descriptions and annotations', async () => {
 	const { tools } = await good.listTools();
-	assert.deepEqual(tools.map((x) => x.name).sort(), ['estimate_cost', 'generate_image', 'get_balance', 'get_image', 'list_styles']);
+	assert.deepEqual(tools.map((x) => x.name).sort(), ['estimate_cost', 'generate_image', 'get_balance', 'get_image', 'get_integration_guide', 'list_styles']);
 	for (const x of tools) {
 		assert.ok(x.title && x.description && x.annotations, x.name);
 		for (const [k, v] of Object.entries(x.inputSchema.properties ?? {})) assert.ok(v.description, `${x.name}.${k} has no description`);
@@ -148,7 +150,10 @@ await t('ambiguous answer to the start request warns it may have started', async
 	assert.match(text(r), /Do not repeat/);
 });
 await t('bad save_dir keeps the links', async () => {
-	const r = await gen(good, { prompt: 'a tree', save_dir: '/dev/null/nope' });
+	// a folder inside a regular file cannot be created on any system
+	const file = join(tmp, 'not-a-folder.txt');
+	await writeFile(file, 'x');
+	const r = await gen(good, { prompt: 'a tree', save_dir: join(file, 'nope') });
 	assert.ok(!r.isError);
 	assert.match(text(r), /Could not save to the folder/);
 	assert.match(text(r), /1\. http/);
@@ -169,6 +174,20 @@ await t('relative save_dir uses CLAUDE_PROJECT_DIR when the client shares no roo
 		await c.close();
 		await rm(project, { recursive: true, force: true });
 	}
+});
+await t('integration guide: rules, styles and the code for the language', async () => {
+	const guide = async (language) => text(await good.callTool({ name: 'get_integration_guide', arguments: language ? { language } : {} }));
+	const py = await guide('python');
+	for (const must of [/Authorization: Bearer/, /every 30 seconds/, /do not send the POST again/i, /soft_id/, /CORS/, /- HD-HQ: /, /- HQ-1024-1920-v: /, /def wait_for_image/]) {
+		assert.match(py, must);
+	}
+	assert.doesNotMatch(py, /\{\{STYLES\}\}/);
+	assert.doesNotMatch(py, /startImage|clipcloud_start_image/);
+	assert.match(await guide('php'), /function clipcloud_wait_for_image/);
+	assert.match(await guide('typescript'), /export async function waitForImage[\s\S]*add types/);
+	const other = await guide();
+	assert.match(other, /curl -s https/);
+	assert.match(other, /export async function startImage/);
 });
 await t('bad style points to list_styles (generate and estimate)', async () => {
 	for (const name of ['generate_image', 'estimate_cost']) {
@@ -244,11 +263,14 @@ await insecure.close();
 const none = await connect(undefined);
 await t('missing key explains where to get one', async () => {
 	const { tools } = await none.listTools();
-	assert.equal(tools.length, 5);
+	assert.equal(tools.length, 6);
 	const r = await none.callTool({ name: 'list_styles', arguments: {} });
 	assert.ok(r.isError);
 	assert.match(text(r), /CLIPCLOUD_API_KEY is not set/);
 	assert.match(text(r), /panel/);
+	const guide = await none.callTool({ name: 'get_integration_guide', arguments: { language: 'curl' } });
+	assert.ok(!guide.isError, 'the guide works without a key');
+	assert.match(text(guide), /api\/creation/);
 });
 await none.close();
 
