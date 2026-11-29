@@ -43,8 +43,8 @@
   },
   "scripts": {
     "build": "tsc && node -e \"require('fs').chmodSync('dist/index.js', 0o755)\"",
-    "test": "npm run build && node test/run.mjs && node test/samples.mjs",
-    "test:server": "npm run build && node test/run.mjs",
+    "test": "npm run build && node test/run.mjs && node test/http.mjs && node test/samples.mjs",
+    "test:server": "npm run build && node test/run.mjs && node test/http.mjs",
     "prepublishOnly": "npm run build"
   },
   "dependencies": {

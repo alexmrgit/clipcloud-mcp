@@ -2,7 +2,7 @@
 // Env: MOCK_PORT, MOCK_POLLS (status checks until a job is done, default 2),
 // MOCK_ALL_STYLES=1 (all 35 styles), MOCK_NO_BALANCE=1 (every generation fails for lack of balance).
 // Prompt words: nobalance, blocked, partly, post502 (start answers 502), flaky (first check 503),
-// weird (first check is an unexpected answer), lost (checks answer 500).
+// weird (first check is an unexpected answer), lost (checks answer 500), slow (40 more checks).
 const http = require('http');
 const PORT = Number(process.env.MOCK_PORT || 8765);
 const POLLS = Number(process.env.MOCK_POLLS || 2);
@@ -24,7 +24,7 @@ http.createServer((req, res) => {
   };
   if (req.url === '/__agent') return send(200, { agent: lastAgent });
   if (!req.url.startsWith('/images/')) lastAgent = req.headers['user-agent'] || '';
-  if (!req.url.startsWith('/images/') && req.headers.authorization !== 'Bearer clip-good') return send(401, { success: false, message: 'Invalid API Key' });
+  if (!req.url.startsWith('/images/') && !/^Bearer clip-good(-\d+)?$/.test(req.headers.authorization || '')) return send(401, { success: false, message: 'Invalid API Key' });
   let body = '';
   req.on('data', (c) => (body += c));
   req.on('end', () => {
@@ -53,7 +53,7 @@ http.createServer((req, res) => {
       if (j.prompt.includes('lost')) return send(500, { success: false, message: 'Object reference not set to an instance of an object.' });
       if (j.prompt.includes('flaky') && j.polls === 1) return send(503, '<html>Service Unavailable</html>', 'text/html');
       if (j.prompt.includes('weird') && j.polls === 1) return send(200, { success: true });
-      if (j.polls < POLLS + (/flaky|weird/.test(j.prompt) ? 1 : 0)) return send(200, { success: true, message: 'In progress', status: 'in_progress', creation_id: m[1] });
+      if (j.polls < POLLS + (/flaky|weird/.test(j.prompt) ? 1 : 0) + (j.prompt.includes('slow') ? 40 : 0)) return send(200, { success: true, message: 'In progress', status: 'in_progress', creation_id: m[1] });
       if (j.prompt.includes('blocked')) return send(200, { success: false, message: 'Error! All images was censored.', censored: j.count });
       const ok = j.prompt.includes('partly') ? j.count - 1 : j.count;
       return send(200, {

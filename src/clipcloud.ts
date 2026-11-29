@@ -158,6 +158,14 @@ const BLOCKED = 'All images were blocked by the content filter. Rephrase the pro
 
 /** When each generation was last checked, so repeated calls keep to the 30-second rhythm the API asks for. */
 const lastCheck = new Map<string, number>();
+/** Old entries are dropped so a long-running (remote) server does not keep every ID forever. */
+function markChecked(id: string) {
+	const now = Date.now();
+	lastCheck.set(id, now);
+	if (lastCheck.size > 2000) {
+		for (const [key, at] of lastCheck) if (now - at > 2 * 60 * 60 * 1000) lastCheck.delete(key);
+	}
+}
 
 export class ClipCloud {
 	constructor(
@@ -264,13 +272,13 @@ export class ClipCloud {
 		if (reply.status !== 200 || reply.body.success !== true || typeof id !== 'string' || !id) {
 			throw this.startError(reply, 'Could not start the generation', true);
 		}
-		lastCheck.set(id, Date.now());
+		markChecked(id);
 		return id;
 	}
 
 	/** Reads the state of a generation once. Throws TransientError for temporary problems. */
 	async check(id: string, opts: { signal?: AbortSignal; deadline?: number } = {}): Promise<Generation> {
-		lastCheck.set(id, Date.now());
+		markChecked(id);
 		const reply = await this.call('GET', `/api/creation/${encodeURIComponent(id)}`, undefined, opts);
 		if (reply.status === 429 || reply.status === 502 || reply.status === 503 || reply.status === 504) {
 			throw new TransientError(`ClipCloud is busy or temporarily unavailable (HTTP ${reply.status}).`);
