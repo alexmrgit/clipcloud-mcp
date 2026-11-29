@@ -113,6 +113,7 @@ await t('a wrong key gets the API answer', async () => {
 	const r = await c.callTool({ name: 'get_balance', arguments: {} });
 	assert.ok(r.isError);
 	assert.match(text(r), /Invalid API Key/);
+	assert.match(text(r), /apikey= in the server address/);
 	await c.close();
 });
 await t('generate, then get_image without an id in a new connection finds it by key; other keys do not', async () => {

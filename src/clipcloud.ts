@@ -127,7 +127,7 @@ function failure(reply: Reply, what: string): ClipCloudError {
 	}
 	text = sentence(text);
 	if (reply.status === 401) {
-		text += ` The API key is wrong or missing. Check CLIPCLOUD_API_KEY in the MCP server settings: it starts with "clip-". Get a key at ${PANEL_URL} or in @clipcloudbot.`;
+		text += ` The API key is wrong or missing. Check the ClipCloud key in the AI app's settings for this MCP server (the CLIPCLOUD_API_KEY variable, or apikey= in the server address): it starts with "clip-". Get a key at ${PANEL_URL} or in @clipcloudbot.`;
 	}
 	if (reply.status === 429) text += ' Too many requests. Wait a minute and try again.';
 	return new ClipCloudError(text);
