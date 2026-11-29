@@ -1,0 +1,63 @@
+{
+  "manifest_version": "0.3",
+  "name": "clipcloud-mcp",
+  "display_name": "ClipCloud",
+  "version": "0.1.0",
+  "description": "Make AI images from text in 35 styles. 25 free images a day.",
+  "long_description": "ClipCloud makes images from a text prompt in 35 ready-made styles: photo, anime, watercolor, pixel art, Full HD, 4K and more. Ask Claude for a picture, and it writes the prompt, picks the style and saves the finished image to your folder.\n\nYou need a ClipCloud API key. It is free and gives 25 images a day; paid images start at $0.0005. Get the key in the web panel https://clipcloud.cliplabs.top/panel/ or in the Telegram bot @clipcloudbot.",
+  "author": {
+    "name": "ClipLabs",
+    "email": "support@clipcloud.cliplabs.top",
+    "url": "https://clipcloud.cliplabs.top/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/alexmrgit/clipcloud-mcp.git"
+  },
+  "homepage": "https://clipcloud.cliplabs.top/",
+  "documentation": "https://github.com/alexmrgit/clipcloud-mcp#readme",
+  "support": "https://github.com/alexmrgit/clipcloud-mcp/issues",
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "dist/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/dist/index.js"],
+      "env": {
+        "CLIPCLOUD_API_KEY": "${user_config.api_key}",
+        "CLIPCLOUD_SAVE_DIR": "${user_config.save_dir}"
+      }
+    }
+  },
+  "tools": [
+    { "name": "generate_image", "description": "Make images from a text prompt in a ClipCloud style and save them" },
+    { "name": "get_image", "description": "Get the images of a generation that was not ready yet" },
+    { "name": "list_styles", "description": "List the 35 styles with their sizes" },
+    { "name": "estimate_cost", "description": "Tell the price of a generation before making it" },
+    { "name": "get_balance", "description": "Show the paid balance and the free images left today" }
+  ],
+  "keywords": ["image generation", "text to image", "ai images", "clipcloud"],
+  "license": "MIT",
+  "privacy_policies": ["https://clipai.pro/en/privacy/"],
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": { "node": ">=20" }
+  },
+  "user_config": {
+    "api_key": {
+      "type": "string",
+      "title": "ClipCloud API key",
+      "description": "Starts with clip-. Get it free in the web panel https://clipcloud.cliplabs.top/panel/ or in the Telegram bot @clipcloudbot.",
+      "sensitive": true,
+      "required": true
+    },
+    "save_dir": {
+      "type": "directory",
+      "title": "Folder for images",
+      "description": "Finished images are saved here. Image links expire, so keep a folder set.",
+      "default": "${HOME}/Downloads/ClipCloud",
+      "required": false
+    }
+  }
+}

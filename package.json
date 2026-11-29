@@ -1,0 +1,53 @@
+{
+  "name": "clipcloud-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for ClipCloud: generate AI images from text in 35 styles from Claude, Cursor and other AI assistants. 25 free images per day.",
+  "mcpName": "io.github.alexmrgit/clipcloud-mcp",
+  "license": "MIT",
+  "homepage": "https://clipcloud.cliplabs.top/",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "clipcloud",
+    "image generation",
+    "text to image",
+    "ai image",
+    "claude",
+    "cursor"
+  ],
+  "author": {
+    "name": "ClipLabs",
+    "email": "support@clipcloud.cliplabs.top"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/alexmrgit/clipcloud-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/alexmrgit/clipcloud-mcp/issues"
+  },
+  "type": "module",
+  "bin": {
+    "clipcloud-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc && chmod +x dist/index.js",
+    "test": "npm run build && node test/run.mjs",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}

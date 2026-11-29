@@ -1,0 +1,109 @@
+# On a version tag like 0.1.1: tests, publishes to npm (with provenance), builds the Claude Desktop
+# extension (clipcloud.mcpb) into a GitHub release, and publishes to the MCP Registry.
+# npm: Trusted Publisher (GitHub Actions, workflow publish.yml). MCP Registry: GitHub OIDC.
+# Before tagging, set the same version in package.json, server.json (both places), manifest.json and CHANGELOG.md.
+
+name: Publish
+
+on:
+  push:
+    tags:
+      - '*.*.*'
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: write
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.21
+      MCPB_VERSION: 2.1.2
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 'lts/*'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Update npm (trusted publishing needs npm 11.5+)
+        run: npm install -g npm@11
+
+      - run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Check that all versions match the tag
+        run: |
+          tag="${GITHUB_REF#refs/tags/}"
+          for v in \
+            "$(node -p "require('./package.json').version")" \
+            "$(node -p "require('./server.json').version")" \
+            "$(node -p "require('./server.json').packages[0].version")" \
+            "$(node -p "require('./manifest.json').version")"; do
+            test "$v" = "$tag" || { echo "version $v does not match tag $tag"; exit 1; }
+          done
+          grep -q "^## $tag\$" CHANGELOG.md || { echo "CHANGELOG.md has no '## $tag' section"; exit 1; }
+
+      - name: Publish to npm (skipped if this version is already there)
+        run: |
+          tag="${GITHUB_REF#refs/tags/}"
+          if npm view "clipcloud-mcp@$tag" version >/dev/null 2>&1; then
+            echo "clipcloud-mcp@$tag is already on npm, skipping"
+          else
+            npm publish --provenance --access public
+          fi
+
+      - name: Build the Claude Desktop extension
+        run: |
+          mkdir bundle
+          cp -R dist package.json package-lock.json manifest.json icon.png README.md LICENSE bundle/
+          (cd bundle && npm ci --omit=dev --ignore-scripts)
+          npx -y "@anthropic-ai/mcpb@$MCPB_VERSION" validate bundle/manifest.json
+          npx -y "@anthropic-ai/mcpb@$MCPB_VERSION" pack bundle clipcloud.mcpb
+
+      - name: Create the GitHub release with clipcloud.mcpb
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF#refs/tags/}"
+          awk -v t="## $tag" '$0==t{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" clipcloud.mcpb --clobber
+          else
+            gh release create "$tag" clipcloud.mcpb --title "$tag" --notes-file notes.md
+          fi
+
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Publish to the MCP Registry
+        run: |
+          ./mcp-publisher login github-oidc
+          # the registry checks the npm package, which can take a moment to appear after publishing
+          for attempt in 1 2 3 4; do
+            if out="$(./mcp-publisher publish 2>&1)"; then echo "$out"; exit 0; fi
+            echo "$out"
+            if echo "$out" | grep -qi 'already exists\|duplicate'; then echo "This version is already in the registry."; exit 0; fi
+            sleep 30
+          done
+          exit 1

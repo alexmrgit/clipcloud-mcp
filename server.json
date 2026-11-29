@@ -1,0 +1,45 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.alexmrgit/clipcloud-mcp",
+  "title": "ClipCloud",
+  "description": "Generate AI images from text in 35 styles with ClipCloud. 25 free images a day.",
+  "repository": {
+    "url": "https://github.com/alexmrgit/clipcloud-mcp",
+    "source": "github"
+  },
+  "websiteUrl": "https://clipcloud.cliplabs.top/",
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "clipcloud-mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "CLIPCLOUD_API_KEY",
+          "description": "ClipCloud API key (starts with clip-). Free at https://clipcloud.cliplabs.top/panel/ or @clipcloudbot.",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "CLIPCLOUD_SAVE_DIR",
+          "description": "Optional folder where every finished image is saved.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        },
+        {
+          "name": "CLIPCLOUD_BASE_URL",
+          "description": "Optional API address. Leave unset; use https://clipcloud-rumirror.clipai.pro only if the main one is unreachable.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}
