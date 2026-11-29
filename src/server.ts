@@ -100,7 +100,8 @@ export function expandHome(path: string): string | undefined {
 export function absolute(path: string, base?: string): string | undefined {
 	const expanded = expandHome(path);
 	if (expanded === undefined) return undefined;
-	return isAbsolute(expanded) ? expanded : resolve(base ?? homedir(), expanded);
+	// resolve() also normalizes separators (C:\Users\me/Downloads becomes C:\Users\me\Downloads on Windows)
+	return resolve(base ?? homedir(), expanded);
 }
 
 /** A safe file name without folders and extension. */
@@ -234,7 +235,7 @@ export function createServer(opts: ServerOptions): McpServer {
 		if (expanded === undefined) {
 			return { problem: `The folder "${raw}" contains a variable that could not be replaced. Use a full path, for example /Users/name/Pictures.` };
 		}
-		if (isAbsolute(expanded)) return { dir: expanded };
+		if (isAbsolute(expanded)) return { dir: resolve(expanded) };
 		if (opts.saveDir) return { dir: resolve(opts.saveDir, expanded) };
 		try {
 			if (server.server.getClientCapabilities()?.roots) {
