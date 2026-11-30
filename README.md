@@ -31,16 +31,27 @@ Keep the key private, like a password. You top up the balance in the same places
 
 Pick your app below. In every example, replace `clip-your-key` with your key.
 
-All apps except the Claude Desktop extension need **Node.js 20 or newer** (22 or 24 is best). To check, run `node -v` in a terminal. If the command is not found or the version is lower, install the LTS version from [nodejs.org](https://nodejs.org/).
+The Claude connector and the Claude Desktop extension need nothing else. All other ways need **Node.js 20 or newer** (22 or 24 is best). To check, run `node -v` in a terminal. If the command is not found or the version is lower, install the LTS version from [nodejs.org](https://nodejs.org/).
 
 <details open>
-<summary><b>Claude Desktop</b> (easiest: one click, no Node.js needed)</summary>
+<summary><b>Claude: app, website and phone</b> (easiest: nothing to install)</summary>
+
+1. Open [claude.ai/settings/connectors](https://claude.ai/settings/connectors) (or **Settings > Connectors** in the Claude app) and click **Add custom connector**.
+2. Name: **ClipCloud AI Images**. The name tells Claude what the connector is for, so keep the word "Images".
+3. URL: `https://clipcloud.cliplabs.top/mcp?apikey=clip-your-key` (your key goes right after `=`). Click **Add**.
+
+That's it. The connector is on in new chats in the Claude app, on claude.ai and in the Claude phone app. Ask Claude for a picture. It shows the images and gives links; download the ones you want to keep.
+
+</details>
+
+<details>
+<summary><b>Claude Desktop extension</b> (saves images to a folder on your computer)</summary>
 
 1. Download [clipcloud.mcpb](https://github.com/alexmrgit/clipcloud-mcp/releases/latest/download/clipcloud.mcpb).
 2. Double-click the file (or drag it into the Claude window). Claude Desktop shows the install screen.
 3. Paste your key. Check the folder for images (Downloads/ClipCloud by default) and click Install.
 
-That's it. Ask Claude for a picture.
+Then ask Claude for a picture. If Claude says it has no image tool even though the extension is on, the app did not pass the extension to that chat: quit Claude completely and open it again, or use the connector above.
 
 If you prefer to edit the config by hand: open Claude Desktop **Settings > Developer > Edit Config** and add this to `claude_desktop_config.json`, then quit Claude completely and open it again.
 
@@ -180,11 +191,11 @@ Command `npx`, arguments `-y clipcloud-mcp`, environment variable `CLIPCLOUD_API
 </details>
 
 <details>
-<summary><b>Without installing: the remote server</b> (claude.ai, ChatGPT and other apps that connect by address)</summary>
+<summary><b>Without installing: the remote server</b> (ChatGPT and other apps that connect by address)</summary>
 
 The same server runs at `https://clipcloud.cliplabs.top/mcp`. No Node.js is needed. It cannot save files to your computer: it shows the images and gives links, so download the images you want to keep.
 
-**Apps where you only paste an address** (for example custom connectors in claude.ai or ChatGPT): put your key into the address and keep it private, like a password. Name the connector **ClipCloud AI Images**, so the assistant knows what it is for:
+**Apps where you only paste an address** (for example ChatGPT): put your key into the address and keep it private, like a password. Name the connector **ClipCloud AI Images**, so the assistant knows what it is for:
 
 ```
 https://clipcloud.cliplabs.top/mcp?apikey=clip-your-key
@@ -265,7 +276,8 @@ In Claude Code they look like `/mcp__clipcloud__image`.
 - **"Not enough balance"**: the free images for today are used and the paid balance is empty. Top up in the [web panel](https://clipcloud.cliplabs.top/panel/) or [@clipcloudbot](https://t.me/clipcloudbot), or wait until tomorrow.
 - **The server does not start, or "npx not found" / "spawn npx ENOENT"**: install Node.js 20+ from [nodejs.org](https://nodejs.org/) and restart the app. If you use nvm or fnm, desktop apps may not see that Node.js: put the full path from `which npx` (on Windows: `where npx`) in `command`.
 - **Claude Desktop on Windows, an error that mentions `${APPDATA}`**: add `"APPDATA": "C:\\Users\\<your user>\\AppData\\Roaming"` to `env` next to the key.
-- **Logs**: Claude Desktop writes the server's messages to `mcp-server-clipcloud.log` in `~/Library/Logs/Claude` (Mac) or `%APPDATA%\Claude\logs` (Windows).
+- **Claude says it has no image tool**: check that the connector or extension is on in the **+** menu under the message box. A new extension sometimes reaches new chats only after you quit Claude completely and open it again; the connector does not have this problem.
+- **Logs**: Claude Desktop writes the extension's messages to `mcp-server-ClipCloud AI Images.log` (or `mcp-server-clipcloud.log` for the config file setup) in `~/Library/Logs/Claude` (Mac) or `%APPDATA%\Claude\logs` (Windows).
 
 ## Privacy
 
