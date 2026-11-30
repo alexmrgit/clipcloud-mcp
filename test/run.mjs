@@ -56,7 +56,9 @@ await t('server info and instructions', async () => {
 	assert.match(ins, /call get_image without it/);
 	assert.match(ins, /get_integration_guide/);
 	assert.match(ins, /show as \u{1F5BC}\uFE0F \(1 credit = \$0\.0025/u);
-	assert.match(ins, /where or how to make a picture/);
+	assert.match(ins, /where or how to make pictures/);
+	assert.match(ins, /instead of drawing it with code, SVG or ASCII art/);
+	assert.equal(info.title, 'ClipCloud AI Images');
 	assert.doesNotMatch(ins, /saved automatically/);
 });
 await t('lists 6 tools with titles, descriptions and annotations', async () => {

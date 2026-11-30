@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- The extension and the server are now called "ClipCloud AI Images". In Claude Desktop the assistant sees the extension name before it loads its tools, and "ClipCloud" alone did not say it makes images: asked for "a watercolor picture of a fox", Claude Sonnet drew an SVG with code instead. With the new name it uses ClipCloud (16 of 16 test runs, Claude Opus and Sonnet).
+- The instructions and the generate_image description ask for a real AI image instead of drawing with code or SVG, unless the user asks for that.
+
 ## 0.1.1
 
 - Folder settings with `${HOME}`, `${DESKTOP}`, `${DOCUMENTS}`, `${DOWNLOADS}`, `$HOME` or `%USERPROFILE%` now point to the right folder. Claude Desktop passed the default images folder of the extension as `${HOME}/Downloads/ClipCloud` without replacing `${HOME}`, so images were saved to a folder named `${HOME}` inside the home folder.

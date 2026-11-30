@@ -1,8 +1,8 @@
 {
   "manifest_version": "0.3",
   "name": "clipcloud-mcp",
-  "display_name": "ClipCloud",
-  "version": "0.1.1",
+  "display_name": "ClipCloud AI Images",
+  "version": "0.1.2",
   "description": "Make AI images from text in 35 styles. 25 free images a day.",
   "long_description": "ClipCloud makes images from a text prompt in 35 ready-made styles: photo, anime, watercolor, pixel art, Full HD, 4K and more. Ask Claude for a picture, and it writes the prompt, picks the style and saves the finished image to your folder.\n\nYou need a ClipCloud API key. It is free and gives 25 images a day; paid images start at $0.0005. Get the key in the web panel https://clipcloud.cliplabs.top/panel/ or in the Telegram bot @clipcloudbot.",
   "author": {

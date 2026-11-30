@@ -184,7 +184,7 @@ Command `npx`, arguments `-y clipcloud-mcp`, environment variable `CLIPCLOUD_API
 
 The same server runs at `https://clipcloud.cliplabs.top/mcp`. No Node.js is needed. It cannot save files to your computer: it shows the images and gives links, so download the images you want to keep.
 
-**Apps where you only paste an address** (for example custom connectors in claude.ai or ChatGPT): put your key into the address and keep it private, like a password:
+**Apps where you only paste an address** (for example custom connectors in claude.ai or ChatGPT): put your key into the address and keep it private, like a password. Name the connector **ClipCloud AI Images**, so the assistant knows what it is for:
 
 ```
 https://clipcloud.cliplabs.top/mcp?apikey=clip-your-key

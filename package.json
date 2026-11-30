@@ -1,6 +1,6 @@
 {
   "name": "clipcloud-mcp",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "MCP server for ClipCloud: generate AI images from text in 35 styles from Claude, Cursor and other AI assistants. 25 free images per day.",
   "mcpName": "io.github.alexmrgit/clipcloud-mcp",
   "license": "MIT",
