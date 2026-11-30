@@ -1,5 +1,7 @@
 # ClipCloud MCP server
 
+[![npm](https://img.shields.io/npm/v/clipcloud-mcp)](https://www.npmjs.com/package/clipcloud-mcp) [![ClipCloud MCP server on Glama](https://glama.ai/mcp/servers/alexmrgit/clipcloud-mcp/badges/score.svg)](https://glama.ai/mcp/servers/alexmrgit/clipcloud-mcp)
+
 Make AI images right from Claude, Cursor, VS Code and other AI apps. Ask for a picture in plain words: the assistant writes the prompt, picks one of 35 [ClipCloud](https://clipcloud.cliplabs.top/) styles (photo, anime, watercolor, pixel art, Full HD, 4K and more) and saves the image to your folder.
 
 Every ClipCloud key gets **25 free images a day**. Paid images start at $0.0005.
