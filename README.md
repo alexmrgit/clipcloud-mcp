@@ -224,6 +224,8 @@ Cursor (`~/.cursor/mcp.json`):
 
 </details>
 
+**Plugin directories.** This repository is also a plugin in the [Open Plugins](https://open-plugins.com) format: the `.mcp.json` file at the root runs `npx -y clipcloud-mcp`. Set the `CLIPCLOUD_API_KEY` environment variable to your key before you start the app.
+
 ## 3. Check that it works
 
 Ask your assistant: **"What is my ClipCloud balance?"** It should answer with your balance and the free images left today. Then ask for a picture.

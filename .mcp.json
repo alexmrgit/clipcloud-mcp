@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "clipcloud": {
+      "command": "npx",
+      "args": ["-y", "clipcloud-mcp"],
+      "env": {
+        "CLIPCLOUD_API_KEY": "${CLIPCLOUD_API_KEY}"
+      }
+    }
+  }
+}
